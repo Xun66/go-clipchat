@@ -36,7 +36,7 @@ export default function Footer({ lang = 'en', basePath = '/', shellMaxWidth = '1
               <li>
                 <a
                   className="text-xs text-[var(--muted)] no-underline hover:text-[var(--brand)] hover:underline"
-                  href="https://github.com/yourusername/go-chatroom"
+                  href="https://github.com/Xun66/go-clipchat"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
