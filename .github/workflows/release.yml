@@ -1,0 +1,97 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install webui dependencies
+        working-directory: webui
+        run: npm install
+
+      - name: Build webui
+        working-directory: webui
+        env:
+          VITE_SITE_BASE_PATH: /
+          VITE_ENABLE_ADS: "false"
+        run: npm run build
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run Go tests
+        run: go test ./...
+
+      - name: Build release assets
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          binary_name="go-clipchat-server"
+          release_dir="dist/release"
+          assets_dir="${release_dir}/assets"
+          mkdir -p "${assets_dir}"
+
+          for target in \
+            "linux amd64" \
+            "linux arm64" \
+            "darwin amd64" \
+            "darwin arm64" \
+            "windows amd64"
+          do
+            read -r goos goarch <<<"${target}"
+
+            bundle_dir="${release_dir}/${binary_name}_${RELEASE_TAG}_${goos}_${goarch}"
+            mkdir -p "${bundle_dir}"
+
+            output_name="${binary_name}"
+            if [ "${goos}" = "windows" ]; then
+              output_name="${output_name}.exe"
+            fi
+
+            CGO_ENABLED=0 GOOS="${goos}" GOARCH="${goarch}" \
+              go build -trimpath -ldflags="-s -w" -o "${bundle_dir}/${output_name}" ./cmd/chatroom
+
+            cp README.md README.zh.md LICENSE "${bundle_dir}/"
+
+            if [ "${goos}" = "windows" ]; then
+              (
+                cd "${bundle_dir}"
+                zip -9 -r "../assets/${binary_name}_${RELEASE_TAG}_${goos}_${goarch}.zip" .
+              )
+            else
+              tar -C "${release_dir}" -czf "${assets_dir}/${binary_name}_${RELEASE_TAG}_${goos}_${goarch}.tar.gz" \
+                "$(basename "${bundle_dir}")"
+            fi
+          done
+
+          (
+            cd "${assets_dir}"
+            shasum -a 256 ./* > checksums.txt
+          )
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/release/assets/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
