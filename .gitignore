@@ -15,7 +15,7 @@ Makefile
 start.sh
 
 .pnpm-store/
-webui/dist/
+webui/dist
 
 data/*
 !data/.gitkeep

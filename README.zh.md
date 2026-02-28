@@ -1,10 +1,12 @@
 # 🚀 ClipChat (Go + WebSocket)
 
-[English](https://www.google.com/search?q=./README.md) | [在线版本](https://clipchat.cc/)
+[English](./README.md)
+
+> 👉 **立即体验:** [**https://clipchat.cc/**](https://clipchat.cc/)
 
 ClipChat 是一款基于 **Go** 和 **WebSocket** 构建的轻量级、高性能且注重隐私的聊天室。它旨在提供即时通讯体验，无需注册账号，不留数据痕迹。
 
-> 说明：本项目包含部分 AI 生成代码。
+说明：本项目包含部分 AI 生成代码。
 
 ---
 
@@ -29,7 +31,7 @@ ClipChat 是一款基于 **Go** 和 **WebSocket** 构建的轻量级、高性能
 
 ### 1. 使用二进制文件运行
 
-从 [GitHub Releases](https://www.google.com/search?q=https://github.com/your-username/repo/releases) 下载适合您平台的 `go-clipchat-server`。
+从 [GitHub Releases](https://github.com/xun66/go-clipchat/releases) 下载适合您平台的 `go-clipchat-server`。
 
 ```bash
 ./go-clipchat-server

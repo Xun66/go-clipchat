@@ -1,10 +1,12 @@
 # 🚀 ClipChat (Go + WebSocket)
 
-[中文说明](./README.zh.md) | [Live Site](https://clipchat.cc/)
+[中文说明](./README.zh.md)
+
+> 👉 **Try it now:** [**https://clipchat.cc/**](https://clipchat.cc/)
 
 ClipChat is a lightweight, high-performance, and privacy-focused chatroom built with **Go** and **WebSockets**. It is designed for instant communication without the friction of accounts or data persistence.
 
-> Note: This project contains AI-generated code.
+Note: This project contains AI-generated code.
 
 ## ✨ Key Features
 
@@ -27,7 +29,7 @@ ClipChat is a lightweight, high-performance, and privacy-focused chatroom built 
 
 ### 1. Run via Binary
 
-Download the latest `go-clipchat-server` from [GitHub Releases](https://www.google.com/search?q=https://github.com/your-username/repo/releases).
+Download the latest `go-clipchat-server` from [GitHub Releases](https://github.com/xun66/go-clipchat/releases).
 
 ```bash
 ./go-clipchat-server
