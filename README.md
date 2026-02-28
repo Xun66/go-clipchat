@@ -1,24 +1,27 @@
 # 🚀 ClipChat (Go + WebSocket)
 
-[中文说明](./README.zh.md) | [Live Demo](https://clipchat.cc/)
+[中文说明](./README.zh.md)
+
+> 👉 **Try it now:** [**https://clipchat.cc/**](https://clipchat.cc/)
 
 ClipChat is a lightweight, high-performance, and privacy-focused chatroom built with **Go** and **WebSockets**. It is designed for instant communication without the friction of accounts or data persistence.
+
+Note: This project contains AI-generated code.
 
 ## ✨ Key Features
 
 * **Zero-Friction Entry**: No login required. Join via a 4-digit room code and a nickname.
 * **Privacy-Centric**:
-* **Stateless Server**: No chat history is stored. Messages exist only for online users.
-* **End-to-End Encryption**: Optional `AES-256-GCM` encryption using the Web Crypto API.
-
-
+  * **Stateless Server**: No chat history is stored. Messages exist only for online users.
+  * **End-to-End Encryption**: Optional `AES-256-GCM` encryption using the Web Crypto API.
 * **Smart Room Logic**: Rooms are created automatically. Duplicate nicknames are handled with automatic numeric suffixes.
 * **Robust Messaging**:
-* Supports plain text (up to 100k characters) and file sharing via drag-and-drop.
-* Smart text collapsing for long messages (over 160 characters).
-
-
-* **Modern UX**: Responsive sidebar, member lists, one-click room code copying, and multi-language support (EN, ZH, ES, FR, JP).
+  * Supports plain text (up to 100k characters) and file sharing via drag-and-drop.
+  * Smart text collapsing for long messages (over 160 characters).
+* **Modern UX**
+    * **Mobile-friendly**: Fully responsive design for all screen sizes.
+    * **Dark Mode**: Native support for dark/light theme switching.
+    * **Internationalization**: Support multi-language (EN, ZH, ES, FR, JP).
 
 ---
 
@@ -26,18 +29,17 @@ ClipChat is a lightweight, high-performance, and privacy-focused chatroom built 
 
 ### 1. Run via Binary
 
-Download the latest `go-clipchat-server` from [GitHub Releases](https://www.google.com/search?q=https://github.com/your-username/repo/releases).
+Download the latest `go-clipchat-server` from [GitHub Releases](https://github.com/xun66/go-clipchat/releases).
 
 ```bash
 ./go-clipchat-server
-
 ```
 
 The server listens on `:8080` by default. Access it at `http://localhost:8080`.
 
 ### 2. Build from Source
 
-**Prerequisites**: Go 1.x, Node.js
+**Prerequisites**: Go 1.24, Node.js
 
 ```bash
 # Build Frontend
@@ -137,7 +139,6 @@ To ensure stability, the following limits are enforced:
 * **Files**:
 * $\le 5$ users online: **< 500KB**
 * $> 5$ users online: **< 100KB**
-
 
 * **Text**: 100,000 character limit (plaintext) or **300KB** cap for encrypted payloads.
 

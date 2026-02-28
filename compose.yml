@@ -1,0 +1,18 @@
+version: "3"
+services:
+  app:
+    image: speak-backend:latest
+    container_name: speak-backend
+    restart: always
+    build: .
+    ports:
+      - "50051:50051"
+    volumes:
+      - ./config:/app/config
+    environment:
+      TZ: Asia/Shanghai
+    env_file: ./env.conf
+    logging:
+      options:
+        max-size: "3m"
+        max-file: "1"
