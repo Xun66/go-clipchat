@@ -1,0 +1,9 @@
+.git
+.github
+.DS_Store
+.gocache-build
+.gocache-test
+go-clipchat-server
+server
+webui/node_modules
+webui/dist
