@@ -35,7 +35,7 @@ export default function Composer({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--brand)_24%,var(--border))] bg-[color-mix(in_srgb,var(--brand)_10%,var(--surface-soft))] text-[var(--brand)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_18px_rgba(31,95,255,0.22)]"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--brand)_14%,var(--border))] bg-[color-mix(in_srgb,var(--brand)_4%,var(--surface-soft))] text-[var(--brand)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_18px_rgba(31,95,255,0.14)]"
             title={t(lang, 'sendFile')}
             onClick={onPickFile}
           >
@@ -46,7 +46,7 @@ export default function Composer({
             className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition hover:-translate-y-0.5 hover:shadow-[0_8px_18px_rgba(31,95,255,0.22)] ${
               cryptoEnabled
                 ? 'border-[var(--brand)] bg-[var(--brand)] text-white dark:text-[#081529]'
-                : 'border-[color-mix(in_srgb,var(--brand)_24%,var(--border))] bg-[color-mix(in_srgb,var(--brand)_10%,var(--surface-soft))] text-[var(--brand)]'
+                : 'border-[color-mix(in_srgb,var(--brand)_14%,var(--border))] bg-[color-mix(in_srgb,var(--brand)_4%,var(--surface-soft))] text-[var(--brand)]'
             }`}
             title={t(lang, 'encryptedCommunication')}
             onClick={onOpenCrypto}
