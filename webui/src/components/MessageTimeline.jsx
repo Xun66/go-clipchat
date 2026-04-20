@@ -106,7 +106,7 @@ export default function MessageTimeline({
   }
 
   return (
-    <div className="flex min-h-[120px] min-w-0 flex-col gap-2 overflow-y-auto p-4 max-md:min-h-[96px] max-md:p-3">
+    <div className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto p-4 max-md:p-3">
       {messages.map((message) => {
         if (message.kind === 'system') {
           const text = resolveSystemText(message, roomCode, lang)
