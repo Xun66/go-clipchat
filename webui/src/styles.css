@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --panel: #ffffff;
+  --border: #d6deea;
+  --ink: #1f2e43;
+  --muted: #6f7d92;
+  --brand: #1f5fff;
+  --danger: #b42318;
+  --surface-soft: #eef3ff;
+  --message: #f7fafe;
+}
+
+.dark {
+  --panel: #172332;
+  --border: #2e4159;
+  --ink: #e9f0fc;
+  --muted: #9eb0cb;
+  --brand: #79a7ff;
+  --danger: #ff8a8a;
+  --surface-soft: #22344b;
+  --message: #1a2a3d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  width: 100%;
+}
+
+body {
+  font-family: 'Space Grotesk', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--ink);
+  overflow-x: clip;
+  background:
+    radial-gradient(1100px 540px at 8% -14%, rgba(94, 142, 228, 0.24) 0%, rgba(94, 142, 228, 0) 66%),
+    radial-gradient(920px 520px at 94% -6%, rgba(122, 185, 255, 0.2) 0%, rgba(122, 185, 255, 0) 70%),
+    linear-gradient(180deg, #f8fbff 0%, #f2f7ff 48%, #edf4ff 100%),
+    repeating-linear-gradient(130deg, rgba(71, 112, 176, 0.06) 0 1px, rgba(71, 112, 176, 0) 1px 17px);
+  background-attachment: fixed;
+}
+
+.dark body {
+  background:
+    radial-gradient(1100px 520px at 8% -14%, rgba(89, 136, 232, 0.2) 0%, rgba(89, 136, 232, 0) 66%),
+    radial-gradient(860px 480px at 96% -10%, rgba(106, 168, 246, 0.16) 0%, rgba(106, 168, 246, 0) 72%),
+    linear-gradient(180deg, #111d2a 0%, #0d1723 48%, #0a121c 100%),
+    repeating-linear-gradient(130deg, rgba(152, 187, 244, 0.08) 0 1px, rgba(152, 187, 244, 0) 1px 17px);
+  background-attachment: fixed;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
