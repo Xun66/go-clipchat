@@ -83,6 +83,9 @@ export default function CryptoModal({
           </div>
 
           <p className={`m-0 min-h-[18px] text-xs ${notice ? 'text-[var(--danger)]' : 'text-[var(--muted)]'}`}>{notice || ''}</p>
+          <p className="m-0 text-[11px] leading-[1.45] text-[var(--muted)]">
+            {t(lang, 'encryptionModeHint')}
+          </p>
         </div>
 
         <footer className="flex justify-end gap-1.5 border-t border-[var(--border)] px-2.5 py-2">
