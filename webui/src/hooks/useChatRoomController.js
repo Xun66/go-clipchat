@@ -46,6 +46,7 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
   const reconnectAttemptRef = useRef(0)
   const reconnectingRef = useRef(false)
   const reconnectSessionRef = useRef({ channel: '', nickname: '' })
+  const connectedAtRef = useRef(0)
   const lastActiveAtRef = useRef(Date.now())
   const connectionTokenRef = useRef(0)
   const hasEverConnectedRef = useRef(false)
@@ -247,11 +248,16 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
     return { channel, nickname }
   }
 
-  function showDisconnectedView() {
+  function showDisconnectedView({ preserveRoomState = false } = {}) {
     resetReconnectState()
     setScreen('login')
-    resetRoomState()
-    setNicknameInput(getPreferredNickname())
+    if (!preserveRoomState) {
+      resetRoomState()
+    }
+    const nextNickname = normalizeNickname(session.nickname || nicknameInput || getPreferredNickname())
+    if (nextNickname) {
+      setNicknameInput(nextNickname)
+    }
     setLoginNotice({ text: tr('connectionClosed'), isError: true })
   }
 
@@ -312,6 +318,13 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
     scheduleReconnect()
   }
 
+  function shouldSkipReconnectByRoomDuration() {
+    if (connectedAtRef.current <= 0) {
+      return false
+    }
+    return (Date.now() - connectedAtRef.current) > IDLE_DISCONNECT_MS
+  }
+
   function connect(override = {}, options = {}) {
     const { preserveState = false, isReconnectAttempt = false } = options
     const channel = normalizeChannelCode(override.channel ?? channelInput)
@@ -352,7 +365,10 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
       setSession({ channel, nickname, clientId: '' })
       resetRoomState()
     } else {
-      setJoining(false)
+      setJoining(!isReconnectAttempt)
+      if (!isReconnectAttempt) {
+        setLoginNotice({ text: tr('connecting'), isError: false })
+      }
       setSession((prev) => ({ ...prev, channel, nickname }))
     }
 
@@ -373,6 +389,7 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
       setConnected(true)
       setScreen('chat')
       hasEverConnectedRef.current = true
+      connectedAtRef.current = Date.now()
       lastActiveAtRef.current = Date.now()
       updateHashSession(channel, { lang, basePath })
       setLoginNotice({ text: '', isError: false })
@@ -409,6 +426,11 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
         resetRoomState()
         setNicknameInput(getPreferredNickname())
         setLoginNotice({ text: tr('connectionClosed'), isError: true })
+        return
+      }
+
+      if (shouldSkipReconnectByRoomDuration()) {
+        showDisconnectedView({ preserveRoomState: true })
         return
       }
 
@@ -560,6 +582,19 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
     clearHashSession({ lang, basePath })
     closeSocket()
     window.location.assign(buildLandingPath(basePath, lang))
+  }
+
+  function retryJoin() {
+    connect(
+      {
+        channel: channelInput,
+        nickname: nicknameInput || getPreferredNickname()
+      },
+      {
+        preserveState: true,
+        isReconnectAttempt: false
+      }
+    )
   }
 
   async function copyText(text) {
@@ -1014,6 +1049,7 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
     setCryptoNotice,
     openCryptoModal,
     connect,
+    retryJoin,
     leaveRoom,
     rememberLastModifiedNickname,
     getPreferredNickname,
