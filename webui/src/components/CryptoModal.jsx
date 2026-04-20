@@ -54,7 +54,7 @@ export default function CryptoModal({
             <input
               id="cryptoKeyInput"
               type="text"
-              className="w-full min-w-0 flex-1 rounded-[10px] border border-[var(--border)] bg-[var(--panel)] px-2.5 py-2 text-[var(--ink)] outline-none transition-shadow focus:border-[var(--brand)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--brand)_20%,transparent)] disabled:cursor-not-allowed disabled:opacity-65"
+              className="w-full min-w-0 flex-1 rounded-[10px] border border-[var(--border)] bg-[var(--panel)] px-2.5 py-2 text-[var(--ink)] outline-none transition-shadow focus:border-[var(--brand)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--brand)_20%,transparent)] disabled:cursor-not-allowed disabled:opacity-65 max-md:text-[16px]"
               value={password}
               disabled={!enabled}
               onChange={(event) => onPasswordChange(event.target.value)}
@@ -83,6 +83,9 @@ export default function CryptoModal({
           </div>
 
           <p className={`m-0 min-h-[18px] text-xs ${notice ? 'text-[var(--danger)]' : 'text-[var(--muted)]'}`}>{notice || ''}</p>
+          <p className="m-0 text-[11px] leading-[1.45] text-[var(--muted)]">
+            {t(lang, 'encryptionModeHint')}
+          </p>
         </div>
 
         <footer className="flex justify-end gap-1.5 border-t border-[var(--border)] px-2.5 py-2">

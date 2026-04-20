@@ -49,10 +49,7 @@ export default function useAppViewProps(initialRoute) {
     roomJoinCode: chat.roomJoinCode,
     loginNotice: chat.loginNotice,
     canRetryJoin: chat.canRetryJoin,
-    onRetryJoin: () => chat.connect({
-      channel: chat.channelInput,
-      nickname: chat.nicknameInput || chat.getPreferredNickname()
-    }),
+    onRetryJoin: chat.retryJoin,
     onGoHome: () => window.location.assign(homeHref),
     channelInput: chat.channelInput,
     nicknameInput: chat.nicknameInput,
@@ -74,6 +71,8 @@ export default function useAppViewProps(initialRoute) {
     textCounterMode: chat.textCounterMode,
     overTextLimit: chat.overTextLimit,
     canSend: chat.canSend,
+    reconnecting: chat.reconnecting,
+    reconnectAttempt: chat.reconnectAttempt,
     cryptoEnabled: chat.cryptoEnabled,
     dragActive: chat.dragActive,
     resolveName: chat.resolveName,

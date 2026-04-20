@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
+import { MOBILE_LAYOUT_QUERY } from '../constants'
 import { formatStayDuration } from '../utils/time'
 import { t } from '../i18n'
 import { EditIcon, LeaveIcon } from './Icons'
-
-const MOBILE_LAYOUT_QUERY = '(max-width: 1023px)'
 
 export default function SidebarMembers({
   roomCode,
   members,
   clientCount,
   selfClientId,
+  reconnecting,
+  reconnectAttempt,
   onCopyRoomCode,
   onLeave,
   onEditSelf,
@@ -17,6 +18,9 @@ export default function SidebarMembers({
   lang
 }) {
   const count = members.length > 0 ? members.length : clientCount
+  const reconnectLabel = reconnecting
+    ? `${t(lang, 'reconnectingShort')}${reconnectAttempt > 0 ? ` #${reconnectAttempt}` : ''}`
+    : ''
   const [isMobile, setIsMobile] = useState(false)
   const [membersExpanded, setMembersExpanded] = useState(true)
 
@@ -78,6 +82,13 @@ export default function SidebarMembers({
         >
           <span>{t(lang, 'onlineMembers')}</span>
           <span className="inline-flex items-center gap-1.5">
+            {reconnecting ? (
+              <span
+                className="inline-grid h-3.5 w-3.5 rounded-full border-2 border-[color-mix(in_srgb,var(--brand)_28%,transparent)] border-t-[var(--brand)] animate-[spin_0.85s_linear_infinite]"
+                aria-label={reconnectLabel}
+                title={reconnectLabel}
+              />
+            ) : null}
             <span>{count}</span>
             <svg
               className={`h-4 w-4 transition-transform ${membersExpanded ? 'rotate-180' : ''}`}
@@ -92,7 +103,16 @@ export default function SidebarMembers({
       ) : (
         <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] py-2 text-[13px] text-[var(--muted)]">
           <span>{t(lang, 'onlineMembers')}</span>
-          <span>{count}</span>
+          <span className="inline-flex items-center gap-1.5">
+            {reconnecting ? (
+              <span
+                className="inline-grid h-3.5 w-3.5 rounded-full border-2 border-[color-mix(in_srgb,var(--brand)_28%,transparent)] border-t-[var(--brand)] animate-[spin_0.85s_linear_infinite]"
+                aria-label={reconnectLabel}
+                title={reconnectLabel}
+              />
+            ) : null}
+            <span>{count}</span>
+          </span>
         </div>
       )}
 

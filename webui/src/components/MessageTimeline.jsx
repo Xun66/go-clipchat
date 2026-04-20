@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { formatMessageTime } from '../utils/time'
 import { toDataURL } from '../utils/file'
@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import { CopyIcon, DownloadIcon, FileIcon } from './Icons'
 
 const LONG_PREVIEW_CHARS = 160
+const LONG_PREVIEW_LINES = 4
 
 function resolveSystemText(message, roomCode, lang) {
   switch (message.systemEvent) {
@@ -35,12 +36,16 @@ export default function MessageTimeline({
   lang
 }) {
   const [inviteQRCodeDataURL, setInviteQRCodeDataURL] = useState('')
+  const [inviteQRCodeOpen, setInviteQRCodeOpen] = useState(false)
+  const [expandedMessageIds, setExpandedMessageIds] = useState(() => new Set())
+  const inviteLinkRef = useRef(null)
 
   useEffect(() => {
     let cancelled = false
 
     if (!inviteLink) {
       setInviteQRCodeDataURL('')
+      setInviteQRCodeOpen(false)
       return () => {
         cancelled = true
       }
@@ -69,8 +74,40 @@ export default function MessageTimeline({
     }
   }, [inviteLink])
 
+  useEffect(() => {
+    if (!inviteQRCodeOpen) {
+      return undefined
+    }
+
+    const closeInviteQRCode = (event) => {
+      if (inviteLinkRef.current?.contains(event.target)) {
+        return
+      }
+      setInviteQRCodeOpen(false)
+    }
+
+    window.addEventListener('mousedown', closeInviteQRCode)
+    window.addEventListener('touchstart', closeInviteQRCode)
+    return () => {
+      window.removeEventListener('mousedown', closeInviteQRCode)
+      window.removeEventListener('touchstart', closeInviteQRCode)
+    }
+  }, [inviteQRCodeOpen])
+
+  function toggleMessageExpanded(messageId) {
+    setExpandedMessageIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(messageId)) {
+        next.delete(messageId)
+      } else {
+        next.add(messageId)
+      }
+      return next
+    })
+  }
+
   return (
-    <div className="flex min-h-[160px] flex-col gap-2 overflow-y-auto p-4 max-md:p-3">
+    <div className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto p-4 max-md:p-3">
       {messages.map((message) => {
         if (message.kind === 'system') {
           const text = resolveSystemText(message, roomCode, lang)
@@ -83,19 +120,23 @@ export default function MessageTimeline({
             >
               <span>{text}</span>
               {message.systemEvent === 'self_join' ? (
-                <span className="group relative ml-2 inline-flex items-center">
+                <span className="group relative ml-2 inline-flex items-center" ref={inviteLinkRef}>
                   <button
                     type="button"
                     className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-[var(--brand)] underline"
-                    onClick={onCopyInviteLink}
+                    aria-expanded={inviteQRCodeOpen}
+                    onClick={() => {
+                      onCopyInviteLink()
+                      setInviteQRCodeOpen((prev) => !prev)
+                    }}
                   >
                     {t(lang, 'copyInviteLink')}
                   </button>
                   {inviteQRCodeDataURL ? (
                     <span
-                      className="pointer-events-none invisible absolute left-1/2 top-[calc(100%+10px)] z-[80] h-44 w-44 -translate-x-1/2 rounded-[10px] border border-[var(--border)] bg-[var(--panel)] p-2 opacity-0 shadow-[0_12px_24px_rgba(17,24,39,0.18)] transition-opacity group-hover:visible group-hover:opacity-100"
+                      className={`pointer-events-none absolute left-1/2 top-[calc(100%+10px)] z-[80] h-44 w-44 -translate-x-1/2 rounded-[10px] border border-[var(--border)] bg-[var(--panel)] p-2 shadow-[0_12px_24px_rgba(17,24,39,0.18)] transition-opacity ${inviteQRCodeOpen ? 'visible opacity-100' : 'invisible opacity-0 group-hover:visible group-hover:opacity-100'}`}
                       role="tooltip"
-                      aria-hidden="true"
+                      aria-hidden={!inviteQRCodeOpen}
                     >
                       <img
                         className="h-full w-full rounded-md"
@@ -113,6 +154,7 @@ export default function MessageTimeline({
         const senderName = resolveName(message)
         const canCopyText = message.kind === 'text' && (!message.encrypted || message.decryptState === 'unlocked')
         const copyText = message.kind === 'text' ? String(message.text || '') : ''
+        const isExpanded = expandedMessageIds.has(message.id)
 
         return (
           <div key={message.id} className="flex max-w-full items-start gap-2">
@@ -129,7 +171,12 @@ export default function MessageTimeline({
               </div>
 
               {message.kind === 'text' ? (
-                <TextMessageBody message={message} lang={lang} />
+                <TextMessageBody
+                  message={message}
+                  lang={lang}
+                  expanded={isExpanded}
+                  onToggleExpanded={() => toggleMessageExpanded(message.id)}
+                />
               ) : null}
 
               {message.kind === 'file' ? (
@@ -175,18 +222,40 @@ function DecryptStatusBadge({ state, lang, onOpen }) {
   )
 }
 
-function TextMessageBody({ message, lang }) {
+function TextMessageBody({ message, lang, expanded, onToggleExpanded }) {
   if (message.encrypted && message.decryptState !== 'unlocked') {
     return <p className="m-0 whitespace-pre-wrap break-words text-[13px] leading-[1.42] text-[var(--muted)]">{t(lang, 'encryptedHiddenText')}</p>
   }
 
-  const text = message.text || ''
-  const isLong = Array.from(text).length > LONG_PREVIEW_CHARS
-  const displayText = isLong ? `${Array.from(text).slice(0, LONG_PREVIEW_CHARS).join('')} ...` : text
+  const fullText = String(message.text || '').replace(/\r\n/g, '\n')
+  const previewLines = fullText.split('\n')
+  const exceedsLineLimit = previewLines.length > LONG_PREVIEW_LINES
+  const lineCroppedText = exceedsLineLimit
+    ? previewLines.slice(0, LONG_PREVIEW_LINES).join('\n')
+    : fullText
+  const lineCroppedChars = Array.from(lineCroppedText)
+  const exceedsCharLimit = lineCroppedChars.length > LONG_PREVIEW_CHARS
+  const isLong = exceedsLineLimit || exceedsCharLimit
+  const collapsedText = exceedsCharLimit
+    ? `${lineCroppedChars.slice(0, LONG_PREVIEW_CHARS).join('')}...`
+    : `${lineCroppedText}...`
+  const displayText = !expanded && isLong ? collapsedText : fullText
 
   return (
     <p className="m-0 min-w-0 whitespace-pre-wrap break-words text-[13px] leading-[1.42]">
       {displayText}
+      {isLong ? (
+        <>
+          {' '}
+          <button
+            type="button"
+            className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-[var(--brand)] underline underline-offset-2"
+            onClick={onToggleExpanded}
+          >
+            {expanded ? t(lang, 'collapseMessage') : t(lang, 'expandMessage')}
+          </button>
+        </>
+      ) : null}
     </p>
   )
 }
