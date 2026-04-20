@@ -51,7 +51,7 @@ export default function TopBar({
             </span>
             <span className="grid gap-px">
               <strong className="text-[15px] leading-[1.15] tracking-[0.01em] text-[var(--ink)]">ClipChat</strong>
-              <small className="text-[11px] leading-[1.2] text-[var(--muted)] max-md:hidden">
+              <small className="text-[11px] leading-[1.2] text-[var(--muted)] max-md:text-[10px]">
                 {topbar.brandSubline || 'Free anonymous online clipboard'}
               </small>
             </span>

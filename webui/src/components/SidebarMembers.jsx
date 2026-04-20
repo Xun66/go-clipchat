@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
+import { MOBILE_LAYOUT_QUERY } from '../constants'
 import { formatStayDuration } from '../utils/time'
 import { t } from '../i18n'
 import { EditIcon, LeaveIcon } from './Icons'
-
-const MOBILE_LAYOUT_QUERY = '(max-width: 1023px)'
 
 export default function SidebarMembers({
   roomCode,

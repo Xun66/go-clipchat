@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { MOBILE_LAYOUT_QUERY } from '../constants'
 
 export default function useAppUiState({ menuContainerRef }) {
   const [theme, setTheme] = useState('auto')
@@ -71,9 +72,52 @@ export default function useAppUiState({ menuContainerRef }) {
       setMainHeight((prev) => (prev === nextHeight ? prev : nextHeight))
     }
 
+    const mediaQuery = typeof window.matchMedia === 'function'
+      ? window.matchMedia(MOBILE_LAYOUT_QUERY)
+      : null
+    let listeningToResize = false
+
+    const syncResizeListener = () => {
+      const shouldListen = !mediaQuery?.matches
+      if (shouldListen === listeningToResize) {
+        return
+      }
+      if (shouldListen) {
+        window.addEventListener('resize', updateMainHeight)
+      } else {
+        window.removeEventListener('resize', updateMainHeight)
+      }
+      listeningToResize = shouldListen
+    }
+
+    const handleViewportModeChange = () => {
+      syncResizeListener()
+      updateMainHeight()
+    }
+
     updateMainHeight()
-    window.addEventListener('resize', updateMainHeight)
-    return () => window.removeEventListener('resize', updateMainHeight)
+    syncResizeListener()
+
+    if (mediaQuery) {
+      if (typeof mediaQuery.addEventListener === 'function') {
+        mediaQuery.addEventListener('change', handleViewportModeChange)
+      } else {
+        mediaQuery.addListener(handleViewportModeChange)
+      }
+    }
+
+    return () => {
+      if (mediaQuery) {
+        if (typeof mediaQuery.removeEventListener === 'function') {
+          mediaQuery.removeEventListener('change', handleViewportModeChange)
+        } else {
+          mediaQuery.removeListener(handleViewportModeChange)
+        }
+      }
+      if (listeningToResize) {
+        window.removeEventListener('resize', updateMainHeight)
+      }
+    }
   }, [menuContainerRef])
 
   return {
