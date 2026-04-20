@@ -21,7 +21,7 @@ export default function RenameModal({ open, value, notice, lang, onChange, onClo
           <label htmlFor="renameInput" className="text-xs text-[var(--muted)]">{t(lang, 'renameLabel')}</label>
           <input
             id="renameInput"
-            className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--panel)] px-2.5 py-2 text-[var(--ink)] outline-none transition-shadow focus:border-[var(--brand)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--brand)_20%,transparent)]"
+            className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--panel)] px-2.5 py-2 text-[var(--ink)] outline-none transition-shadow focus:border-[var(--brand)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--brand)_20%,transparent)] max-md:text-[16px]"
             value={value}
             maxLength={24}
             onChange={(event) => onChange(event.target.value)}
