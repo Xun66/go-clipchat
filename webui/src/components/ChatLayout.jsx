@@ -53,7 +53,7 @@ export default function ChatLayout({
         />
 
         <main
-          className="relative grid h-[clamp(360px,calc(100dvh-250px),720px)] min-h-[360px] overflow-hidden rounded-[14px] border border-[var(--border)] bg-[var(--panel)] shadow-[0_14px_34px_rgba(23,43,77,0.12)] [grid-template-rows:minmax(0,1fr)_auto] max-md:h-[clamp(280px,calc(100dvh-300px),520px)] max-md:min-h-[280px] lg:h-full lg:min-h-0"
+          className="relative grid h-[clamp(360px,calc(100vh-250px),720px)] min-h-[360px] overflow-hidden rounded-[14px] border border-[var(--border)] bg-[var(--panel)] shadow-[0_14px_34px_rgba(23,43,77,0.12)] [grid-template-rows:minmax(0,1fr)_auto] md:h-[clamp(360px,calc(100dvh-250px),720px)] max-md:h-[clamp(280px,calc(100svh-300px),520px)] max-md:min-h-[280px] lg:h-full lg:min-h-0"
           onDragEnter={onDragEnter}
           onDragOver={onDragOver}
           onDragLeave={onDragLeave}

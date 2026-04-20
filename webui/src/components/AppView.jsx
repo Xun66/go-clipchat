@@ -92,7 +92,7 @@ export default function AppView({
   const shellMaxWidth = showAdRails ? ADS_SHELL_MAX_WIDTH : DEFAULT_SHELL_MAX_WIDTH
 
   return (
-    <div className="flex min-h-screen min-h-dvh w-full flex-col">
+    <div className="flex min-h-screen w-full flex-col md:min-h-dvh max-md:min-h-[100svh]">
       <TopBar
         containerRef={containerRef}
         lang={lang}
