@@ -48,6 +48,7 @@ export default function LandingPage() {
   const lang = normalizeLang(params.lang)
   const copy = getPageCopy(lang)
   const [roomCode, setRoomCode] = useState('')
+  const [pendingTypedRoomCode, setPendingTypedRoomCode] = useState('')
   const [nickname, setNickname] = useState('')
   const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -84,9 +85,11 @@ export default function LandingPage() {
 
     if (!normalized) {
       setRoomCode('')
+      setPendingTypedRoomCode('')
       return
     }
 
+    setPendingTypedRoomCode(normalized)
     setRoomCode('')
     const chars = Array.from(normalized)
     const stepDelay = ROOM_CODE_TYPEWRITER_DURATION_MS / chars.length
@@ -94,6 +97,9 @@ export default function LandingPage() {
     chars.forEach((_, index) => {
       const timerId = window.setTimeout(() => {
         setRoomCode(chars.slice(0, index + 1).join(''))
+        if (index === chars.length - 1) {
+          setPendingTypedRoomCode('')
+        }
       }, Math.round(stepDelay * (index + 1)))
       roomCodeTypeTimersRef.current.push(timerId)
     })
@@ -132,7 +138,8 @@ export default function LandingPage() {
 
   function onSubmit(event) {
     event.preventDefault()
-    const normalizedRoom = String(roomCode || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 4)
+    const normalizedVisibleRoom = String(roomCode || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 4)
+    const normalizedRoom = ROOM_REGEX.test(normalizedVisibleRoom) ? normalizedVisibleRoom : pendingTypedRoomCode
     const normalizedNickname = normalizeNickname(nickname)
 
     if (!ROOM_REGEX.test(normalizedRoom)) {
@@ -209,6 +216,7 @@ export default function LandingPage() {
                     value={roomCode}
                     onChange={(event) => {
                       clearRoomCodeTypeTimers()
+                      setPendingTypedRoomCode('')
                       setRoomCode(event.target.value)
                     }}
                   />
@@ -218,6 +226,7 @@ export default function LandingPage() {
                     aria-label={t(lang, 'generateRoomCodeAria')}
                     onClick={() => {
                       clearRoomCodeTypeTimers()
+                      setPendingTypedRoomCode('')
                       setRoomCode(randomRoomCode())
                       setNotice('')
                     }}
