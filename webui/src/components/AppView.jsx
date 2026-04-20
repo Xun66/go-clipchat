@@ -45,6 +45,8 @@ export default function AppView({
   textCounterMode,
   overTextLimit,
   canSend,
+  reconnecting,
+  reconnectAttempt,
   cryptoEnabled,
   dragActive,
   resolveName,
@@ -184,6 +186,8 @@ export default function AppView({
                   textCounterMode={textCounterMode}
                   overTextLimit={overTextLimit}
                   canSend={canSend}
+                  reconnecting={reconnecting}
+                  reconnectAttempt={reconnectAttempt}
                   cryptoEnabled={cryptoEnabled}
                   dragActive={dragActive}
                   resolveName={resolveName}

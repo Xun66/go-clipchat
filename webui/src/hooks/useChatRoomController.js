@@ -27,6 +27,10 @@ import { generateRandomPassword } from '../utils/password'
 import useChatCrypto from './useChatCrypto'
 
 const HEARTBEAT_INTERVAL_MS = 30000
+const RECONNECT_INITIAL_DELAY_MS = 1200
+const RECONNECT_MAX_DELAY_MS = 12000
+const RECONNECT_MAX_ATTEMPTS = 6
+const IDLE_DISCONNECT_MS = 10 * 60 * 1000
 
 function nowISO() {
   return new Date().toISOString()
@@ -38,6 +42,13 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
   const manualDisconnectRef = useRef(false)
   const dragDepthRef = useRef(0)
   const heartbeatTimerRef = useRef(null)
+  const reconnectTimerRef = useRef(null)
+  const reconnectAttemptRef = useRef(0)
+  const reconnectingRef = useRef(false)
+  const reconnectSessionRef = useRef({ channel: '', nickname: '' })
+  const lastActiveAtRef = useRef(Date.now())
+  const connectionTokenRef = useRef(0)
+  const hasEverConnectedRef = useRef(false)
   const storedNicknameRef = useRef(loadLastModifiedNickname())
   const hasStoredNicknameRef = useRef(storedNicknameRef.current !== '')
 
@@ -48,6 +59,8 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
   const [joining, setJoining] = useState(false)
 
   const [connected, setConnected] = useState(false)
+  const [reconnecting, setReconnecting] = useState(false)
+  const [reconnectAttempt, setReconnectAttempt] = useState(0)
   const [session, setSession] = useState({ channel: '', nickname: '', clientId: '' })
   const [members, setMembers] = useState([])
   const [clientCount, setClientCount] = useState(0)
@@ -210,20 +223,115 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
     current.close()
   }
 
-  function connect(override = {}) {
+  function stopReconnectTimer() {
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current)
+      reconnectTimerRef.current = null
+    }
+  }
+
+  function resetReconnectState() {
+    stopReconnectTimer()
+    reconnectAttemptRef.current = 0
+    reconnectingRef.current = false
+    setReconnectAttempt(0)
+    setReconnecting(false)
+  }
+
+  function getReconnectCredentials() {
+    const channel = normalizeChannelCode(session.channel || channelInput)
+    const nickname = normalizeNickname(session.nickname || nicknameInput || getPreferredNickname())
+    if (!isValidChannelCode(channel) || !nickname) {
+      return null
+    }
+    return { channel, nickname }
+  }
+
+  function showDisconnectedView() {
+    resetReconnectState()
+    setScreen('login')
+    resetRoomState()
+    setNicknameInput(getPreferredNickname())
+    setLoginNotice({ text: tr('connectionClosed'), isError: true })
+  }
+
+  function shouldShowDisconnectedView(nextAttempt) {
+    if (nextAttempt < RECONNECT_MAX_ATTEMPTS) {
+      return false
+    }
+    return (Date.now() - lastActiveAtRef.current) > IDLE_DISCONNECT_MS
+  }
+
+  function scheduleReconnect() {
+    const nextAttempt = reconnectAttemptRef.current + 1
+    reconnectAttemptRef.current = nextAttempt
+    setReconnectAttempt(nextAttempt)
+
+    if (shouldShowDisconnectedView(nextAttempt)) {
+      showDisconnectedView()
+      return
+    }
+
+    const delay = Math.min(
+      RECONNECT_MAX_DELAY_MS,
+      Math.floor(RECONNECT_INITIAL_DELAY_MS * (2 ** Math.max(0, nextAttempt - 1)))
+    )
+
+    stopReconnectTimer()
+    reconnectTimerRef.current = window.setTimeout(() => {
+      connect(reconnectSessionRef.current, {
+        preserveState: true,
+        isReconnectAttempt: true
+      })
+    }, delay)
+  }
+
+  function startAutoReconnect() {
+    const credentials = getReconnectCredentials()
+    if (!credentials) {
+      showDisconnectedView()
+      return
+    }
+    reconnectSessionRef.current = credentials
+
+    if (!reconnectingRef.current) {
+      reconnectingRef.current = true
+      setReconnecting(true)
+      reconnectAttemptRef.current = 0
+      setReconnectAttempt(0)
+      setDragActive(false)
+      dragDepthRef.current = 0
+      pushMessage({
+        kind: 'system',
+        text: tr('reconnecting'),
+        sentAt: nowISO(),
+        isError: false
+      })
+    }
+
+    scheduleReconnect()
+  }
+
+  function connect(override = {}, options = {}) {
+    const { preserveState = false, isReconnectAttempt = false } = options
     const channel = normalizeChannelCode(override.channel ?? channelInput)
     const nickname = normalizeNickname(override.nickname ?? nicknameInput)
     setChannelInput(channel)
     setNicknameInput(nickname)
+    reconnectSessionRef.current = { channel, nickname }
 
     if (!isValidChannelCode(channel)) {
       setJoining(false)
-      setLoginNotice({ text: tr('channelCodeInvalid'), isError: true })
+      if (!isReconnectAttempt) {
+        setLoginNotice({ text: tr('channelCodeInvalid'), isError: true })
+      }
       return
     }
     if (!nickname) {
       setJoining(false)
-      setLoginNotice({ text: tr('nicknameEmpty'), isError: true })
+      if (!isReconnectAttempt) {
+        setLoginNotice({ text: tr('nicknameEmpty'), isError: true })
+      }
       return
     }
 
@@ -233,10 +341,20 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
     }
 
     manualDisconnectRef.current = false
-    setJoining(true)
-    setLoginNotice({ text: tr('connecting'), isError: false })
-    setSession({ channel, nickname, clientId: '' })
-    resetRoomState()
+    stopReconnectTimer()
+    const connectionToken = connectionTokenRef.current + 1
+    connectionTokenRef.current = connectionToken
+
+    if (!preserveState) {
+      hasEverConnectedRef.current = false
+      setJoining(true)
+      setLoginNotice({ text: tr('connecting'), isError: false })
+      setSession({ channel, nickname, clientId: '' })
+      resetRoomState()
+    } else {
+      setJoining(false)
+      setSession((prev) => ({ ...prev, channel, nickname }))
+    }
 
     const wsURL = new URL(
       joinBasePath(basePath, `ws?channel=${encodeURIComponent(channel)}&nickname=${encodeURIComponent(nickname)}`),
@@ -246,38 +364,71 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
     wsRef.current = conn
 
     conn.onopen = () => {
+      if (connectionToken !== connectionTokenRef.current) {
+        return
+      }
       startHeartbeatTimer(conn)
       sendHeartbeat(conn)
       setJoining(false)
       setConnected(true)
       setScreen('chat')
+      hasEverConnectedRef.current = true
+      lastActiveAtRef.current = Date.now()
       updateHashSession(channel, { lang, basePath })
       setLoginNotice({ text: '', isError: false })
+
+      if (reconnectingRef.current) {
+        pushMessage({
+          kind: 'system',
+          text: tr('reconnected'),
+          sentAt: nowISO(),
+          isError: false
+        })
+      }
+      resetReconnectState()
     }
 
     conn.onclose = () => {
+      if (connectionToken !== connectionTokenRef.current) {
+        return
+      }
       stopHeartbeatTimer()
       const manual = manualDisconnectRef.current
       setJoining(false)
       setConnected(false)
       wsRef.current = null
-      setScreen('login')
-      resetRoomState()
-      setNicknameInput(getPreferredNickname())
+      manualDisconnectRef.current = false
+
       if (manual) {
         setLoginNotice({ text: '', isError: false })
-      } else {
-        setLoginNotice({ text: tr('connectionClosed'), isError: true })
+        return
       }
-      manualDisconnectRef.current = false
+
+      if (!hasEverConnectedRef.current) {
+        setScreen('login')
+        resetRoomState()
+        setNicknameInput(getPreferredNickname())
+        setLoginNotice({ text: tr('connectionClosed'), isError: true })
+        return
+      }
+
+      startAutoReconnect()
     }
 
     conn.onerror = () => {
+      if (connectionToken !== connectionTokenRef.current) {
+        return
+      }
       setJoining(false)
-      setLoginNotice({ text: tr('wsError'), isError: true })
+      if (!isReconnectAttempt && !hasEverConnectedRef.current) {
+        setLoginNotice({ text: tr('wsError'), isError: true })
+      }
     }
 
     conn.onmessage = (event) => {
+      if (connectionToken !== connectionTokenRef.current) {
+        return
+      }
       let payload
       try {
         payload = JSON.parse(event.data)
@@ -402,6 +553,8 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
   }
 
   function leaveRoom() {
+    resetReconnectState()
+    hasEverConnectedRef.current = false
     manualDisconnectRef.current = true
     setJoining(false)
     clearHashSession({ lang, basePath })
@@ -740,6 +893,34 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
   }
 
   useEffect(() => {
+    const markUserActive = () => {
+      lastActiveAtRef.current = Date.now()
+    }
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        markUserActive()
+      }
+    }
+
+    markUserActive()
+    window.addEventListener('pointerdown', markUserActive, { passive: true })
+    window.addEventListener('keydown', markUserActive, { passive: true })
+    window.addEventListener('touchstart', markUserActive, { passive: true })
+    window.addEventListener('mousemove', markUserActive, { passive: true })
+    window.addEventListener('focus', markUserActive)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
+    return () => {
+      window.removeEventListener('pointerdown', markUserActive)
+      window.removeEventListener('keydown', markUserActive)
+      window.removeEventListener('touchstart', markUserActive)
+      window.removeEventListener('mousemove', markUserActive)
+      window.removeEventListener('focus', markUserActive)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [])
+
+  useEffect(() => {
     setNowMs(Date.now())
     const timer = window.setInterval(() => {
       setNowMs(Date.now())
@@ -781,6 +962,7 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
 
   useEffect(() => {
     return () => {
+      stopReconnectTimer()
       stopHeartbeatTimer()
       manualDisconnectRef.current = true
       closeSocket()
@@ -797,6 +979,8 @@ export default function useChatRoomController({ basePath, initialLang, pushToast
     loginNotice,
     session,
     connected,
+    reconnecting,
+    reconnectAttempt,
     members,
     clientCount,
     messages,

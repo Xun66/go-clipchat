@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import { CopyIcon, DownloadIcon, FileIcon } from './Icons'
 
 const LONG_PREVIEW_CHARS = 160
+const LONG_PREVIEW_LINES = 4
 
 function resolveSystemText(message, roomCode, lang) {
   switch (message.systemEvent) {
@@ -226,9 +227,19 @@ function TextMessageBody({ message, lang, expanded, onToggleExpanded }) {
     return <p className="m-0 whitespace-pre-wrap break-words text-[13px] leading-[1.42] text-[var(--muted)]">{t(lang, 'encryptedHiddenText')}</p>
   }
 
-  const text = message.text || ''
-  const isLong = Array.from(text).length > LONG_PREVIEW_CHARS
-  const displayText = isLong && !expanded ? `${Array.from(text).slice(0, LONG_PREVIEW_CHARS).join('')}...` : text
+  const fullText = String(message.text || '').replace(/\r\n/g, '\n')
+  const previewLines = fullText.split('\n')
+  const exceedsLineLimit = previewLines.length > LONG_PREVIEW_LINES
+  const lineCroppedText = exceedsLineLimit
+    ? previewLines.slice(0, LONG_PREVIEW_LINES).join('\n')
+    : fullText
+  const lineCroppedChars = Array.from(lineCroppedText)
+  const exceedsCharLimit = lineCroppedChars.length > LONG_PREVIEW_CHARS
+  const isLong = exceedsLineLimit || exceedsCharLimit
+  const collapsedText = exceedsCharLimit
+    ? `${lineCroppedChars.slice(0, LONG_PREVIEW_CHARS).join('')}...`
+    : `${lineCroppedText}...`
+  const displayText = !expanded && isLong ? collapsedText : fullText
 
   return (
     <p className="m-0 min-w-0 whitespace-pre-wrap break-words text-[13px] leading-[1.42]">
