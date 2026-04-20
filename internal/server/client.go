@@ -114,12 +114,13 @@ func (c *Client) readPump() {
 	}()
 
 	c.conn.SetReadLimit(maxWSMessageSize)
-	if err := c.conn.SetReadDeadline(time.Now().Add(pongWait)); err != nil {
+	sessionDeadline := wsSessionDeadline(c.joinedAt)
+	if err := c.conn.SetReadDeadline(wsReadDeadline(time.Now(), sessionDeadline)); err != nil {
 		log.Printf("set read deadline error: %v", err)
 		return
 	}
 	c.conn.SetPongHandler(func(string) error {
-		if err := c.conn.SetReadDeadline(time.Now().Add(pongWait)); err != nil {
+		if err := c.conn.SetReadDeadline(wsReadDeadline(time.Now(), sessionDeadline)); err != nil {
 			return err
 		}
 		return nil
