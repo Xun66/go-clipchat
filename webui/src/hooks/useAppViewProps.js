@@ -74,6 +74,8 @@ export default function useAppViewProps(initialRoute) {
     textCounterMode: chat.textCounterMode,
     overTextLimit: chat.overTextLimit,
     canSend: chat.canSend,
+    reconnecting: chat.reconnecting,
+    reconnectAttempt: chat.reconnectAttempt,
     cryptoEnabled: chat.cryptoEnabled,
     dragActive: chat.dragActive,
     resolveName: chat.resolveName,

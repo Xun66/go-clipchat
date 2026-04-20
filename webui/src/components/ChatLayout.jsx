@@ -16,6 +16,8 @@ export default function ChatLayout({
   textCounterMode,
   overTextLimit,
   canSend,
+  reconnecting,
+  reconnectAttempt,
   cryptoEnabled,
   dragActive,
   resolveName,
@@ -46,6 +48,8 @@ export default function ChatLayout({
           clientCount={clientCount}
           selfClientId={selfClientId}
           nowMs={nowMs}
+          reconnecting={reconnecting}
+          reconnectAttempt={reconnectAttempt}
           onCopyRoomCode={onCopyRoomCode}
           onLeave={onLeave}
           onEditSelf={onEditSelf}
