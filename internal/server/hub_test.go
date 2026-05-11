@@ -101,3 +101,23 @@ func TestHandleInboundMessageRateLimited(t *testing.T) {
 		t.Fatal("expected rate-limit error, got nothing")
 	}
 }
+
+func TestFormatRateLimitLogIncludesRemoteIP(t *testing.T) {
+	t.Parallel()
+
+	client := &Client{
+		id:       "1700000000000-000001",
+		channel:  "A1B2",
+		nickname: "Alice",
+		remoteIP: "203.0.113.5",
+	}
+
+	got := formatRateLimitLog(client)
+
+	if !strings.Contains(got, "ip=203.0.113.5") {
+		t.Fatalf("expected rate-limit log to include remote ip, got %q", got)
+	}
+	if !strings.Contains(got, "clientID=1700000000000-000001") {
+		t.Fatalf("expected rate-limit log to include client id, got %q", got)
+	}
+}

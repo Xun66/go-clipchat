@@ -2,6 +2,7 @@ package server
 
 import (
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/time/rate"
@@ -18,6 +19,7 @@ type ipRateEntry struct {
 }
 
 type ipMessageLimiter struct {
+	mu          sync.Mutex
 	limit       rate.Limit
 	burst       int
 	staleAfter  time.Duration
@@ -27,6 +29,18 @@ type ipMessageLimiter struct {
 }
 
 func newIPMessageLimiter(limit rate.Limit, burst int, staleAfter time.Duration) *ipMessageLimiter {
+	limit, burst, staleAfter = normalizeLimiterSettings(limit, burst, staleAfter)
+
+	return &ipMessageLimiter{
+		limit:      limit,
+		burst:      burst,
+		staleAfter: staleAfter,
+		entries:    make(map[string]*ipRateEntry),
+		now:        time.Now,
+	}
+}
+
+func normalizeLimiterSettings(limit rate.Limit, burst int, staleAfter time.Duration) (rate.Limit, int, time.Duration) {
 	if limit <= 0 {
 		limit = defaultIPMessageRate
 	}
@@ -36,14 +50,7 @@ func newIPMessageLimiter(limit rate.Limit, burst int, staleAfter time.Duration) 
 	if staleAfter <= 0 {
 		staleAfter = limiterWindow(limit, burst)
 	}
-
-	return &ipMessageLimiter{
-		limit:      limit,
-		burst:      burst,
-		staleAfter: staleAfter,
-		entries:    make(map[string]*ipRateEntry),
-		now:        time.Now,
-	}
+	return limit, burst, staleAfter
 }
 
 func limiterWindow(limit rate.Limit, burst int) time.Duration {
@@ -60,6 +67,9 @@ func limiterWindow(limit rate.Limit, burst int) time.Duration {
 }
 
 func (l *ipMessageLimiter) Allow(ip string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
 	key := normalizeLimiterIP(ip)
 	now := l.now()
 
@@ -78,6 +88,25 @@ func (l *ipMessageLimiter) Allow(ip string) bool {
 
 	entry.lastSeen = now
 	return entry.limiter.Allow()
+}
+
+func (l *ipMessageLimiter) Update(limit rate.Limit, burst int) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	limit, burst, staleAfter := normalizeLimiterSettings(limit, burst, 0)
+	l.limit = limit
+	l.burst = burst
+	l.staleAfter = staleAfter
+	l.entries = make(map[string]*ipRateEntry)
+	l.nextCleanup = time.Time{}
+}
+
+func (l *ipMessageLimiter) snapshot() (rate.Limit, int) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.limit, l.burst
 }
 
 func (l *ipMessageLimiter) cleanupStale(now time.Time) {
