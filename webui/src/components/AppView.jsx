@@ -138,22 +138,22 @@ export default function AppView({
                       {joining ? t(lang, 'connecting') : (loginNotice.text || t(lang, 'connectionClosed'))}
                     </p>
                     <div className="mt-1 inline-flex flex-wrap justify-center gap-2">
+                      <button
+                        type="button"
+                        className="inline-flex cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm text-[var(--ink)] transition-transform duration-150 hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+                        onClick={onGoHome}
+                      >
+                        {t(lang, 'returnHome')}
+                      </button>
                       {!joining && canRetryJoin ? (
                         <button
                           type="button"
-                          className="inline-flex cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm text-[var(--ink)] transition-transform duration-150 hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+                          className="inline-flex cursor-pointer items-center justify-center rounded-[10px] border border-[var(--brand)] bg-[var(--brand)] px-3 py-2 text-sm text-white transition-transform duration-150 hover:-translate-y-px disabled:cursor-not-allowed disabled:border-[color-mix(in_srgb,var(--brand)_35%,transparent)] disabled:bg-[color-mix(in_srgb,var(--brand)_35%,transparent)] disabled:text-[var(--muted)] dark:text-[#081529]"
                           onClick={onRetryJoin}
                         >
                           {t(lang, 'retryJoin')}
                         </button>
                       ) : null}
-                      <button
-                        type="button"
-                        className="inline-flex cursor-pointer items-center justify-center rounded-[10px] border border-[var(--brand)] bg-[var(--brand)] px-3 py-2 text-sm text-white transition-transform duration-150 hover:-translate-y-px disabled:cursor-not-allowed disabled:border-[color-mix(in_srgb,var(--brand)_35%,transparent)] disabled:bg-[color-mix(in_srgb,var(--brand)_35%,transparent)] disabled:text-[var(--muted)] dark:text-[#081529]"
-                        onClick={onGoHome}
-                      >
-                        {t(lang, 'returnHome')}
-                      </button>
                     </div>
                   </div>
                 </div>
