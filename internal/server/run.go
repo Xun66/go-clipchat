@@ -28,6 +28,12 @@ func Run() error {
 	hub := newHub()
 	go hub.run()
 
+	stopRuntimeConfigReloader, err := startRuntimeConfigReloader(cfg.RuntimeConfigPath, hub.messageRateLimiter, hub.connectionLimiter)
+	if err != nil {
+		return fmt.Errorf("start runtime config reloader: %w", err)
+	}
+	defer stopRuntimeConfigReloader()
+
 	mux := http.NewServeMux()
 	registerAPIRoutes(mux, hub, cfg.BaseURL)
 
@@ -49,6 +55,9 @@ func Run() error {
 		Handler: withPOSTBodyLimit(mux, maxPOSTBodyBytes),
 	}
 
+	if cfg.RuntimeConfigPath != "" {
+		log.Printf("runtime config enabled path=%s", cfg.RuntimeConfigPath)
+	}
 	log.Printf("ClipChat server listening on %s (base=%q)", cfg.ListenAddr, displayBaseURL(cfg.BaseURL))
 	if err := httpServer.ListenAndServe(); err != nil {
 		return fmt.Errorf("listen and serve: %w", err)

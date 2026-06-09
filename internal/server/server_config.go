@@ -17,6 +17,7 @@ type serverConfig struct {
 	BaseURL            string
 	StaticSource       string
 	DisableStaticServe bool
+	RuntimeConfigPath  string
 }
 
 func parseServerConfig() (serverConfig, error) {
@@ -31,6 +32,7 @@ func parseServerConfig() (serverConfig, error) {
 	baseURLFlag := flag.String("base-url", os.Getenv("BASE_URL"), "base URL prefix for API and static routes, empty means root, e.g. /chat")
 	staticSourceFlag := flag.String("static-source", os.Getenv("STATIC_SOURCE"), "static source directory, empty means use bundled static files")
 	disableStaticFlag := flag.Bool("disable-static-serve", disableStaticFromEnv, "disable static file routes")
+	runtimeConfigFlag := flag.String("runtime-config", os.Getenv("RUNTIME_CONFIG"), "runtime YAML config path for reloadable settings such as rate limits")
 	if err := flag.CommandLine.Parse(os.Args[1:]); err != nil {
 		return cfg, err
 	}
@@ -47,6 +49,7 @@ func parseServerConfig() (serverConfig, error) {
 
 	cfg.StaticSource = strings.TrimSpace(*staticSourceFlag)
 	cfg.DisableStaticServe = *disableStaticFlag
+	cfg.RuntimeConfigPath = strings.TrimSpace(*runtimeConfigFlag)
 	return cfg, nil
 }
 

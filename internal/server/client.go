@@ -107,6 +107,7 @@ type Client struct {
 
 func (c *Client) readPump() {
 	defer func() {
+		c.hub.connectionLimiter.Release(c.remoteIP)
 		c.hub.unregister <- c
 		if err := c.conn.Close(); err != nil {
 			log.Printf("websocket readclose error: %v", err)
@@ -184,8 +185,16 @@ func serveWs(hub *Hub, w http.ResponseWriter, r *http.Request) {
 		nickname = "Guest"
 	}
 
+	remoteIP := remoteIPFromRequest(r)
+	if !hub.connectionLimiter.Acquire(remoteIP) {
+		log.Print(formatConnectionLimitLog(remoteIP, channel, nickname, hub.connectionLimiter.snapshot()))
+		http.Error(w, "too many connections from this ip", http.StatusTooManyRequests)
+		return
+	}
+
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
+		hub.connectionLimiter.Release(remoteIP)
 		log.Printf("websocket upgrade failed: %v", err)
 		return
 	}
@@ -197,7 +206,7 @@ func serveWs(hub *Hub, w http.ResponseWriter, r *http.Request) {
 		id:       "",
 		channel:  channel,
 		nickname: nickname,
-		remoteIP: remoteIPFromAddr(r.RemoteAddr),
+		remoteIP: remoteIP,
 		joinedAt: time.Now().UTC(),
 	}
 	client.hub.register <- client

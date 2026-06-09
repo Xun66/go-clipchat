@@ -28,7 +28,7 @@ export default function NotFoundPage() {
           <h1 className="m-0 text-[clamp(24px,4vw,34px)] leading-[1.18] text-[var(--ink)]">{t(route.lang, 'notFoundTitle')}</h1>
           <p className="m-0 max-w-[42ch] text-[var(--muted)]">{t(route.lang, 'notFoundDescription')}</p>
           <a
-            className="mt-1 inline-flex cursor-pointer items-center justify-center rounded-[10px] border border-[var(--brand)] bg-[var(--brand)] px-3 py-2 text-sm text-white transition-transform duration-150 hover:-translate-y-px dark:text-[#081529]"
+            className="mt-1 inline-flex cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm text-[var(--ink)] transition-transform duration-150 hover:-translate-y-px"
             href={homeHref}
           >
             {t(route.lang, 'returnHome')}

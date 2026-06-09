@@ -1,0 +1,4 @@
+rate_limit:
+  messages_per_second: 3
+  burst: 6
+  max_connections_per_ip: 24

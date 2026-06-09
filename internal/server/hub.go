@@ -38,6 +38,7 @@ type Hub struct {
 	unregister         chan *Client
 	inbound            chan inboundEnvelope
 	messageRateLimiter *ipMessageLimiter
+	connectionLimiter  *ipConnectionLimiter
 }
 
 func newHub() *Hub {
@@ -47,6 +48,7 @@ func newHub() *Hub {
 		unregister:         make(chan *Client),
 		inbound:            make(chan inboundEnvelope),
 		messageRateLimiter: newIPMessageLimiter(defaultIPMessageRate, defaultIPMessageBurst, 0),
+		connectionLimiter:  newIPConnectionLimiter(defaultMaxConnectionsPerIP),
 	}
 }
 
@@ -141,6 +143,7 @@ func (h *Hub) handleInboundMessage(envelope inboundEnvelope) {
 		return
 	}
 	if !h.messageRateLimiter.Allow(envelope.sender.remoteIP) {
+		log.Print(formatRateLimitLog(envelope.sender))
 		h.sendError(envelope.sender, "too many messages, please slow down")
 		return
 	}
@@ -604,4 +607,17 @@ func mustMarshal(message outboundMessage) []byte {
 		return []byte(`{"type":"error","error":"internal error"}`)
 	}
 	return payload
+}
+
+func formatRateLimitLog(client *Client) string {
+	if client == nil {
+		return "rate limited client=<nil>"
+	}
+	return fmt.Sprintf(
+		"rate limited client channel=%s clientID=%s nickname=%s ip=%s",
+		client.channel,
+		client.id,
+		client.nickname,
+		client.remoteIP,
+	)
 }
